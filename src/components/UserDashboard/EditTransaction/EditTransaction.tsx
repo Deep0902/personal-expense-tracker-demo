@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Expense } from "../../../interfaces/Expense";
 import "../NewTransacrion/NewTransacrion.css";
 import PopupWarning from "../../PopupWarning/PopupWarning";
@@ -20,7 +20,6 @@ function EditTransaction({
   const [formState, setFormState] = useState<Expense>({
     ...transaction, // Initialize with the transaction data passed as a prop
   });
-
 
   // Handler for input changes
   const handleInputChange = (
@@ -85,85 +84,84 @@ function EditTransaction({
     }
 
     try {
-        // Determine wallet adjustment based on the change in transaction type or amount
-        let walletAdjustment = 0;
-        if (
-          formState.transaction_type === "debit" &&
-          transaction.transaction_type === "debit"
-        ) {
-          walletAdjustment =
-            Number(transaction.amount) - Number(formState.amount);
-        } else if (
-          formState.transaction_type === "credit" &&
-          transaction.transaction_type === "credit"
-        ) {
-          walletAdjustment =
-            Number(formState.amount) - Number(transaction.amount);
-        } else if (
-          formState.transaction_type === "debit" &&
-          transaction.transaction_type === "credit"
-        ) {
-          walletAdjustment = -(
-            Number(formState.amount) + Number(transaction.amount)
-          );
-        } else if (
-          formState.transaction_type === "credit" &&
-          transaction.transaction_type === "debit"
-        ) {
-          walletAdjustment =
-            Number(formState.amount) + Number(transaction.amount);
-        }
-
-        const newWallet = userData.wallet + walletAdjustment;
-        // Check if the new wallet balance will be negative
-        if (newWallet < 0) {
-          setIsAlertSuccess(false);
-          alertDisplay("Amount is exceeding the wallet");
-          return;
-        }
-
-        // Update the dummy data with the edited transaction
-        const index = dummyExpenses.findIndex(
-          (exp) =>
-            exp.user_id === userData.user_id &&
-            exp.transaction_no === transaction.transaction_no
+      // Determine wallet adjustment based on the change in transaction type or amount
+      let walletAdjustment = 0;
+      if (
+        formState.transaction_type === "debit" &&
+        transaction.transaction_type === "debit"
+      ) {
+        walletAdjustment =
+          Number(transaction.amount) - Number(formState.amount);
+      } else if (
+        formState.transaction_type === "credit" &&
+        transaction.transaction_type === "credit"
+      ) {
+        walletAdjustment =
+          Number(formState.amount) - Number(transaction.amount);
+      } else if (
+        formState.transaction_type === "debit" &&
+        transaction.transaction_type === "credit"
+      ) {
+        walletAdjustment = -(
+          Number(formState.amount) + Number(transaction.amount)
         );
-        if (index !== -1) {
-          dummyExpenses[index] = {
-            ...dummyExpenses[index],
-            title: trimmedTitle,
-            date: formState.date,
-            amount: Number(formState.amount),
-            category: trimmedCategory,
-            transaction_type: formState.transaction_type,
-          };
-        }
+      } else if (
+        formState.transaction_type === "credit" &&
+        transaction.transaction_type === "debit"
+      ) {
+        walletAdjustment =
+          Number(formState.amount) + Number(transaction.amount);
+      }
 
-        // Update the user's wallet in dummy data
-        const userIndex = dummyUsers.findIndex(
-          (user) => user.user_id === userData.user_id
-        );
-        if (userIndex !== -1) {
-          dummyUsers[userIndex].wallet = newWallet;
-        }
-
-        setIsAlertSuccess(true);
-        alertDisplay("Transaction updated successfully and wallet updated!");
-        toggleLoading();
-        setTimeout(() => {
-          onEditTransaction(); // Close the edit form after submission
-        }, 4000);
-    } catch (error) {
-        console.error("Error updating transaction or wallet", error);
+      const newWallet = userData.wallet + walletAdjustment;
+      // Check if the new wallet balance will be negative
+      if (newWallet < 0) {
         setIsAlertSuccess(false);
-        alertDisplay("An error occurred while processing your transaction.");
-        toggleLoading();
-        setTimeout(() => {
-            onEditTransaction(); // Close the edit form after submission
-        }, 4000);
-    }
-};
+        alertDisplay("Amount is exceeding the wallet");
+        return;
+      }
 
+      // Update the dummy data with the edited transaction
+      const index = dummyExpenses.findIndex(
+        (exp) =>
+          exp.user_id === userData.user_id &&
+          exp.transaction_no === transaction.transaction_no
+      );
+      if (index !== -1) {
+        dummyExpenses[index] = {
+          ...dummyExpenses[index],
+          title: trimmedTitle,
+          date: formState.date,
+          amount: Number(formState.amount),
+          category: trimmedCategory,
+          transaction_type: formState.transaction_type,
+        };
+      }
+
+      // Update the user's wallet in dummy data
+      const userIndex = dummyUsers.findIndex(
+        (user) => user.user_id === userData.user_id
+      );
+      if (userIndex !== -1) {
+        dummyUsers[userIndex].wallet = newWallet;
+      }
+
+      setIsAlertSuccess(true);
+      alertDisplay("Transaction updated successfully and wallet updated!");
+      toggleLoading();
+      setTimeout(() => {
+        onEditTransaction(); // Close the edit form after submission
+      }, 4000);
+    } catch (error) {
+      console.error("Error updating transaction or wallet", error);
+      setIsAlertSuccess(false);
+      alertDisplay("An error occurred while processing your transaction.");
+      toggleLoading();
+      setTimeout(() => {
+        onEditTransaction(); // Close the edit form after submission
+      }, 4000);
+    }
+  };
 
   //Logic for Alert
   const [isAlertSuccess, setIsAlertSuccess] = useState(false);
@@ -177,6 +175,10 @@ function EditTransaction({
   const toggleLoading = () => {
     setIsLoadingVisible(!isLoadingVisible);
   };
+  useEffect(() => {
+    // Scroll to the top of the page when the component mounts
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, []);
   return (
     <>
       {isPopVisible && (

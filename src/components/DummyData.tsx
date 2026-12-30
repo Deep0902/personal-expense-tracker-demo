@@ -1,22 +1,8 @@
-import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { dummyAdmins, dummyUsers, dummyExpenses } from "./dummyDatas"; // Import the dummy data
-import { Expense } from "../interfaces/Expense";
-import { Admin } from "../interfaces/Admin";
-import { Users } from "../interfaces/Users";
 
 export default function DummyData() {
   const navigate = useNavigate();
-  const [expense_data, setExpenseData] = useState<Expense[]>([]);
-  const [admin_data, setAdminData] = useState<Admin[]>([]);
-  const [users_data, setUserData] = useState<Users[]>([]);
-
-  useEffect(() => {
-    // Set the dummy data instead of fetching from API
-    setExpenseData(dummyExpenses);
-    setAdminData(dummyAdmins);
-    setUserData(dummyUsers);
-  }, []);
 
   return (
     <>
@@ -35,7 +21,7 @@ export default function DummyData() {
             </tr>
           </thead>
           <tbody>
-            {expense_data.map((expense, index) => (
+            {dummyExpenses.map((expense, index) => (
               <tr key={index}>
                 <td>{expense.user_id}</td>
                 <td>{expense.title}</td>
@@ -58,7 +44,7 @@ export default function DummyData() {
             </tr>
           </thead>
           <tbody>
-            {admin_data.map((admin, index) => (
+            {dummyAdmins.map((admin, index) => (
               <tr key={index}>
                 <td>{admin.admin_id}</td>
                 <td>{admin.admin_pass}</td>
@@ -78,7 +64,7 @@ export default function DummyData() {
             </tr>
           </thead>
           <tbody>
-            {users_data.map((user, index) => (
+            {dummyUsers.map((user, index) => (
               <tr key={index}>
                 <td>{user.user_id}</td>
                 <td>{user.user_name}</td>

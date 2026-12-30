@@ -1,13 +1,8 @@
 import "./TopNavbarProfile.css";
 import logo from "/images/logo.svg";
 import { useNavigate } from "react-router-dom";
-import { useEffect, useState } from "react";
-import avatar1 from "/images/avatars/avatar-male-1.svg";
-import avatar2 from "/images/avatars/avatar-male-2.svg";
-import avatar3 from "/images/avatars/avatar-male-3.svg";
-import avatar4 from "/images/avatars/avatar-girl-1.svg";
-import avatar5 from "/images/avatars/avatar-girl-2.svg";
-import avatar6 from "/images/avatars/avatar-girl-3.svg";
+import { memo, useEffect, useState } from "react";
+import { getProfileImage } from "../../../shared/profileImages";
 interface TopNavbarProps {
   onLogoutClick: () => void;
   profileIcon: any;
@@ -19,11 +14,7 @@ function TopNavbarProfile({
   profileIcon,
   onProfileClick,
 }: TopNavbarProps) {
-  const profileImages = [avatar1, avatar2, avatar3, avatar4, avatar5, avatar6];
-  const imageSrc =
-    profileIcon >= 1 && profileIcon <= 6
-      ? profileImages[profileIcon - 1]
-      : avatar1; // Fallback to profile1 if the number is out of bounds
+  const imageSrc = getProfileImage(profileIcon);
 
   const navigate = useNavigate();
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
@@ -112,4 +103,6 @@ function TopNavbarProfile({
   );
 }
 
-export default TopNavbarProfile;
+const MemoizedTopNavbarProfile = memo(TopNavbarProfile);
+
+export default MemoizedTopNavbarProfile;

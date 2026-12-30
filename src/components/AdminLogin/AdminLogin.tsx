@@ -39,12 +39,7 @@ function AdminLogin() {
     if (isAdminValid) {
       sessionStorage.setItem("admin_id", credentials.admin_id);
       sessionStorage.setItem("admin_pass", credentials.admin_pass);
-      navigate("/personal-expense-tracker-demo/AdminDashboard", {
-        state: {
-          admin_id: isAdminValid.admin_id,
-          admin_pass: credentials.admin_pass,
-        },
-      });
+      navigate("/personal-expense-tracker-demo/AdminDashboard");
     } else {
       setIsAlertSuccess(false);
       toggleAlertPopup();

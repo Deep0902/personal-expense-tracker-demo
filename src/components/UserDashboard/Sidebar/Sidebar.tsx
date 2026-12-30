@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { memo, useState, useRef } from "react";
 import "./Sidebar.css";
 import sidebarToggle from "/images/sidebar-toggle.svg";
 import dashoboard from "/images/dashboard.svg";
@@ -9,14 +9,8 @@ interface SidebarProps {
   Username: any;
   sendDataToParent: (data: any) => void;
   activeTab: string;
-  resetSearchQuery: () => void;
 }
-function Sidebar({
-  Username,
-  sendDataToParent,
-  activeTab,
-  resetSearchQuery,
-}: SidebarProps) {
+function Sidebar({ Username, sendDataToParent, activeTab }: SidebarProps) {
   const [isExpanded, setIsExpanded] = useState(true); // State to track if the div is expanded
   const resizableDivRef = useRef<HTMLDivElement>(null);
   const toggleDivSize = () => {
@@ -27,19 +21,6 @@ function Sidebar({
       setIsExpanded(!isExpanded); // Toggle the state
     }
   };
-  useEffect(() => {
-    setSelectedOption(activeTab);
-  }, [activeTab]);
-
-  const [selectedOption, setSelectedOption] = useState("Dashboard");
-  const handleSelection = (option: string) => {
-    setSelectedOption(option);
-    sendDataToParent(option);
-    if (option === "History") {
-      resetSearchQuery(); // Reset search query when History is selected
-    }
-  };
-
   return (
     <div ref={resizableDivRef} className="bar">
       <div className={isExpanded ? "toggleContainer" : "justifyCenter"}>
@@ -58,10 +39,8 @@ function Sidebar({
       </div>
       <div className="pagesToggle">
         <div
-          className={`selection ${
-            selectedOption === "Dashboard" ? "selected" : ""
-          }`}
-          onClick={() => handleSelection("Dashboard")}
+          className={`selection ${activeTab === "Dashboard" ? "selected" : ""}`}
+          onClick={() => sendDataToParent("Dashboard")}
         >
           <img
             src={dashoboard}
@@ -71,10 +50,8 @@ function Sidebar({
           {isExpanded && <span className="poppins-semibold">Dashboard</span>}
         </div>
         <div
-          className={`selection ${
-            selectedOption === "History" ? "selected" : ""
-          }`}
-          onClick={() => handleSelection("History")}
+          className={`selection ${activeTab === "History" ? "selected" : ""}`}
+          onClick={() => sendDataToParent("History")}
         >
           <img
             src={history}
@@ -84,10 +61,8 @@ function Sidebar({
           {isExpanded && <span className="poppins-semibold">History</span>}
         </div>
         <div
-          className={`selection ${
-            selectedOption === "Settings" ? "selected" : ""
-          }`}
-          onClick={() => handleSelection("Settings")}
+          className={`selection ${activeTab === "Settings" ? "selected" : ""}`}
+          onClick={() => sendDataToParent("Settings")}
         >
           <img
             src={settings}
@@ -98,9 +73,9 @@ function Sidebar({
         </div>
         <div
           className={`selection lastSelection ${
-            selectedOption === "About" ? "selected" : ""
+            activeTab === "About" ? "selected" : ""
           }`}
-          onClick={() => handleSelection("About")}
+          onClick={() => sendDataToParent("About")}
         >
           <img
             src={help}
@@ -114,4 +89,6 @@ function Sidebar({
   );
 }
 
-export default Sidebar;
+const MemoizedSidebar = memo(Sidebar);
+
+export default MemoizedSidebar;

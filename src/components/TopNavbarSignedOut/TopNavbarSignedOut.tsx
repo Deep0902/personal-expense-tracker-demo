@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import logo from "/images/logo.svg";
-import { useEffect, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import "./TopNavbarSignedOut.css";
 import moreIcon from "/images/more.svg";
 
@@ -10,10 +10,10 @@ function TopNavbarSignedOut() {
   const toggleDropdown = () => {
     setIsDropdownOpen(!isDropdownOpen);
   };
-  const [toggleScrollTop, setToggleScrollTop] = useState(false)
+  const [toggleScrollTop, setToggleScrollTop] = useState(false);
   useEffect(() => {
     // Scroll to the top of the page when the component mounts
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }, [toggleScrollTop]);
   return (
     <>
@@ -21,7 +21,7 @@ function TopNavbarSignedOut() {
         <div
           className="title"
           onClick={() => {
-            setToggleScrollTop(!toggleScrollTop)
+            setToggleScrollTop(!toggleScrollTop);
             navigate("/personal-expense-tracker-demo/LandingPage");
           }}
         >
@@ -66,4 +66,6 @@ function TopNavbarSignedOut() {
     </>
   );
 }
-export default TopNavbarSignedOut;
+const MemoizedTopNavbarSignedOut = memo(TopNavbarSignedOut);
+
+export default MemoizedTopNavbarSignedOut;

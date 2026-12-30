@@ -3,11 +3,115 @@ import "./DashboardDetails.css";
 import addTransaction from "/images/add-transaction.svg";
 import debitTransactionImg from "/images/debit-transaction.svg";
 import expand from "/images/expand.svg";
-import { useState, useEffect } from "react";
-import { Doughnut } from "react-chartjs-2";
+import { lazy, memo, Suspense, useEffect, useMemo, useState } from "react";
 import editProfileImg from "/images/avatars/edit-profile-img.svg";
-import { Chart as ChartJS, ArcElement, Tooltip, Legend } from "chart.js";
-ChartJS.register(ArcElement, Tooltip, Legend);
+import { toSentenceCase } from "../../utils/textUtils";
+import { loadExpenseChart } from "./loadExpenseChart";
+
+const ExpenseChart = lazy(loadExpenseChart);
+
+// Emojis for category
+const categoryEmojis: { [key: string]: string } = {
+  Entertainment: "🍿",
+  Fuel: "⛽",
+  Groceries: "🛒",
+  Subscriptions: "💳",
+  Fruits: "🍍",
+  Vegetables: "🥕",
+  Medicines: "💊",
+  Medicals: "💊",
+  Rent: "🏠",
+  Utilities: "💡",
+  Transportation: "🚌",
+  Dining: "🍽️",
+  Shopping: "🛍️",
+  Education: "📚",
+  Travel: "✈️",
+  Health: "🏥",
+  Savings: "💰",
+  Insurance: "📄",
+  Gifts: "🎁",
+  Charity: "❤️",
+  Pets: "🐾",
+  "Personal Care": "💅",
+  Clothing: "👔",
+  Electronics: "📱",
+  "Home Maintenance": "🔧",
+  Fitness: "🏋️",
+  Snacks: "🍫",
+  Coffee: "☕",
+  Hobbies: "🎨",
+  Investments: "📈",
+  Loans: "💸",
+  Taxes: "🧾",
+  Internet: "🌐",
+  Cleaning: "🧹",
+  "Work Expenses": "💼",
+  Childcare: "🍼",
+  "Vehicle Maintenance": "🚗",
+  Gardening: "🌱",
+  Cosmetics: "💄",
+  Furniture: "🛋️",
+  Life: "🥳",
+  Bills: "🗒️",
+};
+
+const monthNames = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
+const formatMonthYear = (month: number, year: number) =>
+  `${monthNames[month]} ${year}`;
+
+const formatMonthInputValue = (month: number, year: number) => {
+  const formattedMonth = (month + 1).toString().padStart(2, "0"); // Add 1 because months are 0-indexed
+  return `${year}-${formattedMonth}`;
+};
+
+const capitalizeFirstLetterOfEachWord = (str: string) => {
+  return str
+    .toLowerCase()
+    .split(" ")
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(" ");
+};
+
+// Adds up the debits of one month, in total and per category
+const calculateMonthlyTotals = (
+  expenses: Expense[],
+  selectedMonth: number,
+  selectedYear: number
+) => {
+  const categoryTotals: Record<string, number> = {};
+  let totalMonthlyExpenses = 0;
+
+  expenses.forEach((expense) => {
+    const expenseDate = new Date(expense.date);
+    if (
+      expense.transaction_type === "debit" &&
+      expenseDate.getMonth() === selectedMonth &&
+      expenseDate.getFullYear() === selectedYear
+    ) {
+      const category = expense.category.toLowerCase(); // Normalize category to lowercase
+      categoryTotals[category] =
+        (categoryTotals[category] || 0) + expense.amount;
+      totalMonthlyExpenses += expense.amount;
+    }
+  });
+
+  return { categoryTotals, totalMonthlyExpenses };
+};
 
 interface DashboardDetailsProps {
   userExpenses: Expense[];
@@ -24,58 +128,6 @@ function DashboardDetails({
   onHistoryClick,
   onNewTransaction,
 }: DashboardDetailsProps) {
-  // Emojis for category
-  const categoryEmojis: { [key: string]: string } = {
-    Entertainment: "🍿",
-    Fuel: "⛽",
-    Groceries: "🛒",
-    Subscriptions: "💳",
-    Fruits: "🍍",
-    Vegetables: "🥕",
-    Medicines: "💊",
-    Medicals: "💊",
-    Rent: "🏠",
-    Utilities: "💡",
-    Transportation: "🚌",
-    Dining: "🍽️",
-    Shopping: "🛍️",
-    Education: "📚",
-    Travel: "✈️",
-    Health: "🏥",
-    Savings: "💰",
-    Insurance: "📄",
-    Gifts: "🎁",
-    Charity: "❤️",
-    Pets: "🐾",
-    "Personal Care": "💅",
-    Clothing: "👔",
-    Electronics: "📱",
-    "Home Maintenance": "🔧",
-    Fitness: "🏋️",
-    Snacks: "🍫",
-    Coffee: "☕",
-    Hobbies: "🎨",
-    Investments: "📈",
-    Loans: "💸",
-    Taxes: "🧾",
-    Internet: "🌐",
-    Cleaning: "🧹",
-    "Work Expenses": "💼",
-    Childcare: "🍼",
-    "Vehicle Maintenance": "🚗",
-    Gardening: "🌱",
-    Cosmetics: "💄",
-    Furniture: "🛋️",
-    Life: "🥳",
-    Bills: "🗒️",
-  };
-
-  // Helper function to convert string to sentence case
-  const toSentenceCase = (str: string) => {
-    if (!str) return "";
-    return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
-  };
-
   const [selectedMonth, setSelectedMonth] = useState<number>(
     new Date().getMonth()
   );
@@ -83,166 +135,15 @@ function DashboardDetails({
     new Date().getFullYear()
   );
 
-  // Segrate category wise amount based on current month
-  const calculateMonthlyCategoryTotals = (
-    expenses: Expense[],
-    selectedMonth: number,
-    selectedYear: number
-  ): Record<string, number> => {
-    const totals: Record<string, number> = {};
-
-    expenses.forEach((expense: Expense) => {
-      const expenseDate = new Date(expense.date);
-      if (
-        expense.transaction_type === "debit" &&
-        expenseDate.getMonth() === selectedMonth &&
-        expenseDate.getFullYear() === selectedYear
-      ) {
-        const category = expense.category.toLowerCase(); // Normalize category to lowercase
-        const amount = expense.amount;
-        if (totals[category]) {
-          // If the category already exists, add the amount to the total
-          totals[category] += amount;
-        } else {
-          // If the category does not exist, create it and set the amount
-          totals[category] = amount;
-        }
-      }
-    });
-
-    return totals;
-  };
-
-  // Calculate monthly expenses
-  const calculateMonthlyExpenses = (
-    expenses: Expense[],
-    selectedMonth: number,
-    selectedYear: number
-  ): number => {
-    return expenses.reduce((total, expense) => {
-      const expenseDate = new Date(expense.date);
-      if (
-        expense.transaction_type === "debit" &&
-        expenseDate.getMonth() === selectedMonth &&
-        expenseDate.getFullYear() === selectedYear
-      ) {
-        return total + expense.amount;
-      }
-      return total;
-    }, 0);
-  };
-
-  const [totalMonthlyExpenses, setTotalMonthlyExpenses] = useState<number>(0);
-  const categoryTotals = calculateMonthlyCategoryTotals(
-    userExpenses,
-    selectedMonth,
-    selectedYear
+  // Only recalculated when the expenses or the chosen month change
+  const { categoryTotals, totalMonthlyExpenses } = useMemo(
+    () => calculateMonthlyTotals(userExpenses, selectedMonth, selectedYear),
+    [userExpenses, selectedMonth, selectedYear]
   );
 
   //Handle Expand click
   const handleHistoryClick = (category: string) => {
     onHistoryClick("History", category);
-  };
-  // Data for the Pie chart
-  const data = {
-    labels: Object.keys(categoryTotals).map(toSentenceCase), // Category names
-    datasets: [
-      {
-        data: Object.values(categoryTotals), // Amounts spent in each category
-        backgroundColor: [
-          "#FF6384", // Red
-          "#36A2EB", // Blue
-          "#FFCE56", // Yellow
-          "#FF9F40", // Orange
-          "#4BC0C0", // Teal
-          "#9966FF", // Purple
-          "#FF665C", // Coral
-          "#4B9CE2", // Light Blue
-          "#F7C6C7", // Light Pink
-        ],
-        hoverBackgroundColor: [
-          "#FF6384", // Red
-          "#36A2EB", // Blue
-          "#FFCE56", // Yellow
-          "#FF9F40", // Orange
-          "#4BC0C0", // Teal
-          "#9966FF", // Purple
-          "#FF665C", // Coral
-          "#4B9CE2", // Light Blue
-          "#F7C6C7", // Light Pink
-        ],
-        borderWidth: 5,
-        borderColor: "#eaf9f6",
-        borderRadius: 10,
-      },
-    ],
-  };
-
-  //options for chart
-  const options = {
-    responsive: true,
-    plugins: {
-      legend: {
-        position: "right" as const,
-        labels: {
-          font: {
-            size: 20,
-            family: "Poppins",
-          },
-        },
-      },
-      tooltip: {
-        callbacks: {
-          label: (tooltipItem: any) => {
-            const dataset = tooltipItem.dataset;
-            const currentValue = dataset.data[tooltipItem.dataIndex];
-            const total = dataset.data.reduce(
-              (acc: any, value: any) => acc + value,
-              0
-            );
-            const percentage = ((currentValue / total) * 100).toFixed(2);
-            return ` ₹ ${currentValue.toLocaleString()} (${percentage}%)`;
-          },
-        },
-      },
-    },
-  };
-
-  //options for chart
-  const options2 = {
-    responsive: true,
-    plugins: {
-      legend: {
-        position: "bottom" as const,
-        labels: {
-          font: {
-            size: 16,
-            family: "Poppins",
-          },
-        },
-      },
-      tooltip: {
-        callbacks: {
-          label: (tooltipItem: any) => {
-            const dataset = tooltipItem.dataset;
-            const currentValue = dataset.data[tooltipItem.dataIndex];
-            const total = dataset.data.reduce(
-              (acc: any, value: any) => acc + value,
-              0
-            );
-            const percentage = ((currentValue / total) * 100).toFixed(2);
-            return ` ₹ ${currentValue.toLocaleString()} (${percentage}%)`;
-          },
-        },
-      },
-    },
-  };
-  const capitalizeFirstLetterOfEachWord = (str: string) => {
-    return str
-      .toLowerCase()
-      .split(" ")
-      .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-      .join(" ");
   };
 
   const handleMonthYearChange = (
@@ -253,46 +154,16 @@ function DashboardDetails({
     setSelectedYear(year);
   };
 
-  useEffect(() => {
-    const total = calculateMonthlyExpenses(
-      userExpenses,
-      selectedMonth,
-      selectedYear
-    );
-    setTotalMonthlyExpenses(total);
-  }, [userExpenses, selectedMonth, selectedYear]);
-
   const [chooseMonthExpenses, setChooseMonthExpenses] = useState(false);
-  const formatMonthYear = (month: number, year: number) => {
-    const monthNames = [
-      "January",
-      "February",
-      "March",
-      "April",
-      "May",
-      "June",
-      "July",
-      "August",
-      "September",
-      "October",
-      "November",
-      "December",
-    ];
-    return `${monthNames[month]} ${year}`;
-  };
-  const formatMonthInputValue = (month: number, year: number) => {
-    const formattedMonth = (month + 1).toString().padStart(2, "0"); // Add 1 because months are 0-indexed
-    return `${year}-${formattedMonth}`;
-  };
   const resetToCurrentMonthYear = () => {
     setSelectedMonth(new Date().getMonth());
     setSelectedYear(new Date().getFullYear());
     setChooseMonthExpenses(!chooseMonthExpenses);
   };
   useEffect(() => {
-    // Scroll to the top of the page when the component mounts
+    // Scroll to the top when the component mounts and when the month picker opens or closes
     window.scrollTo({ top: 0, behavior: "smooth" });
-  });
+  }, [chooseMonthExpenses]);
   return (
     <>
       {chooseMonthExpenses && (
@@ -410,12 +281,12 @@ function DashboardDetails({
         {/* Add the Pie Chart here */}
         <br />
         {Object.keys(categoryTotals).length > 0 ? (
-          <>
+          <Suspense fallback={null}>
             <div className="pieChartContainer webView2">
               <span className="poppins-semibold">
                 Click on categories to show/hide them
               </span>
-              <Doughnut data={data} options={options} />
+              <ExpenseChart categoryTotals={categoryTotals} view="web" />
             </div>
             <div className="pieChartContainer mobileView2">
               <span className="poppins-semibold">
@@ -423,9 +294,9 @@ function DashboardDetails({
               </span>
               <br />
               <br />
-              <Doughnut data={data} options={options2} />
+              <ExpenseChart categoryTotals={categoryTotals} view="mobile" />
             </div>
-          </>
+          </Suspense>
         ) : (
           <div className="pieChartContainerEmpty">
             <p className="poppins-semibold ">
@@ -439,4 +310,6 @@ function DashboardDetails({
   );
 }
 
-export default DashboardDetails;
+const MemoizedDashboardDetails = memo(DashboardDetails);
+
+export default MemoizedDashboardDetails;

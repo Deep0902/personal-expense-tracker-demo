@@ -1,32 +1,78 @@
-# React + TypeScript + Vite
+# 💰 Personal Expense Tracker (Demo)
 
-# Click [here](https://deep0902.github.io/personal-expense-tracker-demo/) to view the app
+A website for tracking what you earn and spend. This is the **demo version**: it runs entirely in your browser with sample data, so there is no server or database to set up.
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+### 👉 [Open the live demo](https://deep0902.github.io/personal-expense-tracker-demo/)
 
-Currently, two official plugins are available:
+## 🔑 Try it out
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+Click **Click to Proceed** on the first page, then sign in with a sample account:
 
-## Expanding the ESLint configuration
+| Account | Sign in with | Password |
+| ------- | --------------- | ----------- |
+| User | `tom@email.com` | `tomiscool` |
+| Admin | `admin1` | `password1` |
 
-If you are developing a production application, we recommend updating the configuration to enable type aware lint rules:
+You can also sign up with made-up details.
 
-- Configure the top-level `parserOptions` property like this:
+> [!NOTE]
+> Nothing you enter is sent to a server. Your changes last until you refresh the page, then the sample data comes back. Please don't use a real password.
 
-```js
-export default {
-  // other rules...
-  parserOptions: {
-    ecmaVersion: 'latest',
-    sourceType: 'module',
-    project: ['./tsconfig.json', './tsconfig.node.json'],
-    tsconfigRootDir: __dirname,
-  },
-}
+## ✨ What you can do
+
+**As a user**
+
+- See your wallet balance and this month's spending, with a chart by category
+- Add, edit and delete transactions
+- Search your history, filter it by date and download it as a CSV file
+- Change your name, password and avatar, or delete your account
+- Reset a forgotten password (the demo shows the one-time code on screen instead of emailing it)
+
+**As an admin**
+
+- Search, edit, block, unblock and delete users
+
+## 🚀 Run it on your computer
+
+You need [Node.js](https://nodejs.org/) 18 or newer.
+
+```bash
+git clone https://github.com/Deep0902/personal-expense-tracker-demo.git
+cd personal-expense-tracker-demo
+npm install
+npm run dev
 ```
 
-- Replace `plugin:@typescript-eslint/recommended` to `plugin:@typescript-eslint/recommended-type-checked` or `plugin:@typescript-eslint/strict-type-checked`
-- Optionally add `plugin:@typescript-eslint/stylistic-type-checked`
-- Install [eslint-plugin-react](https://github.com/jsx-eslint/eslint-plugin-react) and add `plugin:react/recommended` & `plugin:react/jsx-runtime` to the `extends` list
+Then open <http://localhost:5173/personal-expense-tracker-demo/>.
+
+| Command | What it does |
+| ----------------- | ------------------------------------------------ |
+| `npm run dev` | Starts the app and reloads it as you edit |
+| `npm run build` | Checks the types and builds the site into `dist` |
+| `npm run preview` | Shows the built site on your computer |
+| `npm run lint` | Checks the code style |
+
+## 🌐 How it is deployed
+
+The site is hosted on **GitHub Pages**. Every push to `main` starts the workflow in [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml), which builds the site and publishes it to the `gh-pages` branch.
+
+The address `/personal-expense-tracker-demo/` is set in `vite.config.ts` and in the page links. If you rename the repository, change it in both places.
+
+## 📁 Where things are
+
+```text
+public/images/          Pictures and icons
+src/
+├── App.tsx             The list of pages
+├── components/
+│   ├── dummyDatas.ts   The sample users, admins and transactions
+│   ├── UserDashboard/  Dashboard, history, profile and transaction forms
+│   ├── AdminDashboard/ User management
+│   └── ...             Sign in, sign up, landing page, popups and more
+├── interfaces/         TypeScript types
+└── shared/             Code used by several pages
+```
+
+## 🛠️ Built with
+
+React 18, TypeScript, Vite, React Router, Chart.js and Lenis (smooth scrolling).

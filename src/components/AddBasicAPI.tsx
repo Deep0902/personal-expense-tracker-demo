@@ -1,10 +1,9 @@
 import React, { useState } from "react";
 import axios from "axios";
-import "../styles/form.css";
 import { useNavigate } from "react-router-dom";
 
 function AddBasicAPI() {
-  const navigate = useNavigate()
+  const navigate = useNavigate();
   const [userDetails, setUserDetails] = useState({
     user_pass: "",
     user_email: "",
@@ -34,8 +33,8 @@ function AddBasicAPI() {
       .catch((err) => {
         console.error("Error adding user:", err);
       });
-      alert('User added successfully')
-      navigate('/personal-expense-tracker-demo/UserLogin')
+    alert("User added successfully");
+    navigate("/personal-expense-tracker-demo/UserLogin");
   };
 
   return (
@@ -86,13 +85,15 @@ function AddBasicAPI() {
             Add User
           </button>
           <br />
-          <button onClick={()=>{
-            navigate("/personal-expense-tracker-demo")
-          }}>Go to homepage</button>
+          <button
+            onClick={() => {
+              navigate("/personal-expense-tracker-demo");
+            }}
+          >
+            Go to homepage
+          </button>
         </form>
       </div>
-
-      
     </>
   );
 }

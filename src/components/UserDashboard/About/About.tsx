@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { memo, useEffect } from "react";
 import "./About.css";
 function About() {
   useEffect(() => {
@@ -68,4 +68,6 @@ function About() {
   );
 }
 
-export default About;
+const MemoizedAbout = memo(About);
+
+export default MemoizedAbout;

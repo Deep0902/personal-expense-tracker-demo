@@ -1,6 +1,6 @@
 import "./App.css";
-import AddBasicAPI from "./components/AddBasicAPI";
-import BasicAPI from "./components/BasicAPI";
+import "./styles/form.css";
+import "./styles/table.css";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import UserLogin from "./components/UserLogin";
 import HomePage from "./components/HomePage";
@@ -13,18 +13,32 @@ import SignIn from "./components/SignIn/SignIn";
 import UserDashboard from "./components/UserDashboard/UserDashboard";
 import SignUp from "./components/SignUp/SignUp";
 import ForgotPassword from "./components/ForgotPassword/ForgotPassword";
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import Lenis from "lenis";
+import { loadExpenseChart } from "./components/UserDashboard/DashboardDetails/loadExpenseChart";
+
+// Only these two pages use axios, so it is downloaded when one of them opens
+const AddBasicAPI = lazy(() => import("./components/AddBasicAPI"));
+const BasicAPI = lazy(() => import("./components/BasicAPI"));
 
 function App() {
   useEffect(() => {
     // npm install lenis
     const lenis = new Lenis();
-    function raf(time: any) {
+    let frame = requestAnimationFrame(raf);
+    function raf(time: number) {
       lenis.raf(time);
-      requestAnimationFrame(raf);
+      frame = requestAnimationFrame(raf);
     }
-    requestAnimationFrame(raf);
+    return () => {
+      cancelAnimationFrame(frame);
+      lenis.destroy();
+    };
+  }, []);
+
+  useEffect(() => {
+    // Fetch the chart code in the background, so it is ready before the dashboard opens
+    loadExpenseChart().catch(() => {});
   }, []);
   return (
     <Router>
@@ -42,8 +56,8 @@ function App() {
       </div> */}
       <Routes>
         <Route index path="/personal-expense-tracker-demo" element={<HomePage />} />
-        <Route path="/personal-expense-tracker-demo/BasicAPI" element={<BasicAPI />} />
-        <Route path="/personal-expense-tracker-demo/AddExpense" element={<AddBasicAPI />} />
+        <Route path="/personal-expense-tracker-demo/BasicAPI" element={<Suspense fallback={null}><BasicAPI /></Suspense>} />
+        <Route path="/personal-expense-tracker-demo/AddExpense" element={<Suspense fallback={null}><AddBasicAPI /></Suspense>} />
         <Route path="/personal-expense-tracker-demo/DummyData" element={<DummyData />} />
         <Route path="/personal-expense-tracker-demo/DeviceDimentions" element={<DeviceDimensions />} />
         

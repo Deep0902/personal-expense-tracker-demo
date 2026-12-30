@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import "./UserDashboard.css";
 import { useLocation, useNavigate } from "react-router-dom";
 import Footer from "../Footer/Footer";
@@ -27,45 +27,50 @@ function UserDashboard() {
   // State for expenses data, initially an empty array
   const [expense_data, setData] = useState<Expense[]>([]);
 
-  //Handle search query
-  const [searchQuery, setSearchQuery] = useState("");
   const [tabSelected, settabSelected] = useState("Dashboard");
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
-  const handleDataFromComponent = (tab: string, category?: string) => {
-    settabSelected(tab);
-    setSelectedCategory(category || null); // Set the category in state
+  // The callbacks below are memoized so that the memoized children can skip renders
+  const handleDataFromComponent = useCallback(
+    (tab: string, category?: string) => {
+      settabSelected(tab);
+      setSelectedCategory(category || null); // Set the category in state
 
-    switch (tab) {
-      case "Dashboard":
-        navigate(
-          "/personal-expense-tracker-demo/UserDashboard/DashboardDetails"
-        );
-        break;
-      case "History":
-        navigate(
-          "/personal-expense-tracker-demo/UserDashboard/TransactionHistory"
-        );
-        break;
-      case "About":
-        navigate("/personal-expense-tracker-demo/UserDashboard/About");
-        break;
-      case "Settings":
-        navigate("/personal-expense-tracker-demo/UserDashboard/UserProfile");
-        break;
-      default:
-        navigate(
-          "/personal-expense-tracker-demo/UserDashboard/DashboardDetails"
-        );
-        break;
-    }
-  };
+      switch (tab) {
+        case "Dashboard":
+          navigate(
+            "/personal-expense-tracker-demo/UserDashboard/DashboardDetails"
+          );
+          break;
+        case "History":
+          navigate(
+            "/personal-expense-tracker-demo/UserDashboard/TransactionHistory"
+          );
+          break;
+        case "About":
+          navigate("/personal-expense-tracker-demo/UserDashboard/About");
+          break;
+        case "Settings":
+          navigate("/personal-expense-tracker-demo/UserDashboard/UserProfile");
+          break;
+        default:
+          navigate(
+            "/personal-expense-tracker-demo/UserDashboard/DashboardDetails"
+          );
+          break;
+      }
+    },
+    [navigate]
+  );
 
   //New Transaction
   const [newTransactionVisible, setNewTransactionVisible] = useState(false);
-  const toggleNewTransaction = (transactionType?: string) => {
-    setDefaultTransactionType(transactionType || null);
-    setNewTransactionVisible(!newTransactionVisible);
-  };
+  const toggleNewTransaction = useCallback(
+    (transactionType?: string) => {
+      setDefaultTransactionType(transactionType || null);
+      setNewTransactionVisible(!newTransactionVisible);
+    },
+    [newTransactionVisible]
+  );
   const [defaultTransactionType, setDefaultTransactionType] = useState<
     string | null
   >(null);
@@ -75,10 +80,13 @@ function UserDashboard() {
     null
   );
   const [EditTransactionVisible, setEditTransactionVisible] = useState(false);
-  const toggleEditTransaction = (transaction?: Expense) => {
-    setEditTransactionVisible(!EditTransactionVisible);
-    setEditingTransaction(transaction || null);
-  };
+  const toggleEditTransaction = useCallback(
+    (transaction?: Expense) => {
+      setEditTransactionVisible(!EditTransactionVisible);
+      setEditingTransaction(transaction || null);
+    },
+    [EditTransactionVisible]
+  );
 
   //Toggle useEffect
   const [toggleUseEffect, setToggleUseEffect] = useState(false);
@@ -133,11 +141,11 @@ function UserDashboard() {
   }, [user_data, newTransactionVisible, EditTransactionVisible]);
 
   // Function to handle user logout
-  const handleLogout = () => {
+  const handleLogout = useCallback(() => {
     sessionStorage.removeItem("user_email");
     sessionStorage.removeItem("user_pass");
     navigate("/personal-expense-tracker-demo/SignIn");
-  };
+  }, [navigate]);
 
   // If the user is blocked
   const isUserBlocked = user_data?.is_user_blocked;
@@ -200,12 +208,11 @@ function UserDashboard() {
             Username={user_data?.user_name}
             sendDataToParent={handleDataFromComponent}
             activeTab={tabSelected}
-            resetSearchQuery={() => setSearchQuery("")}
           />
           <div className="mainContainer">
             <TopNavbarProfile
               onLogoutClick={handleLogout}
-              onProfileClick={(tab) => handleDataFromComponent(tab)}
+              onProfileClick={handleDataFromComponent}
               profileIcon={user_data?.profile_img}
             />
             <div className="content">
@@ -228,7 +235,6 @@ function UserDashboard() {
                   onNewTransaction={toggleNewTransaction}
                   onEditTransaction={toggleEditTransaction}
                   userData={user_data}
-                  initialSearchQuery={searchQuery} // Pass the search query
                   selectedCategory={selectedCategory} // Pass the selected category
                 />
               )}

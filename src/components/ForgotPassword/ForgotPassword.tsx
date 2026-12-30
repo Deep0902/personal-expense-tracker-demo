@@ -3,7 +3,6 @@ import Footer from "../Footer/Footer";
 import TopNavbarSignedOut from "../TopNavbarSignedOut/TopNavbarSignedOut";
 import { useState, useEffect } from "react";
 import "./ForgotPassword.css";
-import { Users } from "../../interfaces/Users";
 import PopupWarning from "../PopupWarning/PopupWarning";
 import LoadingComponent from "../LoadingComponent/LoadingComponent";
 import ScrollTop from "../ScrollTop/ScrollTop";
@@ -18,7 +17,6 @@ function ForgotPassword() {
   const [otp, setOtp] = useState("");
   const [generatedOtp, setGeneratedOtp] = useState("");
   const [userId, setUserId] = useState<number | null>(null);
-  const [usersDetails, setUsersDetails] = useState<Users[]>([]); // Explicitly type the state as an array of Users
   const [countdown, setCountdown] = useState(0);
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -30,11 +28,6 @@ function ForgotPassword() {
     setPassword("");
     setConfirmPassword("");
   };
-
-  // Load user data from dummyUsers when the component mounts
-  useEffect(() => {
-    setUsersDetails(dummyUsers);
-  }, []);
 
   const nextState = () => {
     setPhases((prev) => prev + 1);
@@ -59,7 +52,7 @@ function ForgotPassword() {
   };
 
   const handleSendOtp = () => {
-    const user = usersDetails.find((user) => user.user_email === email);
+    const user = dummyUsers.find((user) => user.user_email === email);
     if (user) {
       setUserId(user.user_id);
       generateOtp();
@@ -113,18 +106,10 @@ function ForgotPassword() {
       return;
     }
 
-    const userIndex = usersDetails.findIndex((user) => user.user_id === userId);
+    const userIndex = dummyUsers.findIndex((user) => user.user_id === userId);
     if (userIndex !== -1) {
-      // Update the password for the user in usersDetails
-      const updatedUsers = [...usersDetails];
-      updatedUsers[userIndex] = {
-        ...updatedUsers[userIndex],
-        user_pass: password,
-      };
-      setUsersDetails(updatedUsers);
-
-      // Update the dummyUsers array to reflect the changes
-      dummyUsers.splice(0, dummyUsers.length, ...updatedUsers);
+      // Update the password for the user in the dummy data
+      dummyUsers[userIndex] = { ...dummyUsers[userIndex], user_pass: password };
 
       setAlertMessage("Password Updated successfully!");
       toggleAlertPopup();

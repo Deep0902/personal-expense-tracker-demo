@@ -1,10 +1,4 @@
 import "./UserProfile.css";
-import avatar1 from "/images/avatars/avatar-male-1.svg";
-import avatar2 from "/images/avatars/avatar-male-2.svg";
-import avatar3 from "/images/avatars/avatar-male-3.svg";
-import avatar4 from "/images/avatars/avatar-girl-1.svg";
-import avatar5 from "/images/avatars/avatar-girl-2.svg";
-import avatar6 from "/images/avatars/avatar-girl-3.svg";
 import editProfileImg from "/images/avatars/edit-profile-img.svg";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -12,6 +6,7 @@ import PopupWarning from "../../PopupWarning/PopupWarning";
 import PopupConfirmation from "../../PopupConfirmation/PopupConfirmation";
 import LoadingComponent from "../../LoadingComponent/LoadingComponent";
 import { dummyUsers } from "../../dummyDatas";
+import { getProfileImage, profileImages } from "../../../shared/profileImages";
 
 interface UserProfileProps {
   userData: any;
@@ -20,11 +15,7 @@ interface UserProfileProps {
 
 function UserProfile({ userData, toggleParentUseEffect }: UserProfileProps) {
   const navigate = useNavigate();
-  const profileImages = [avatar1, avatar2, avatar3, avatar4, avatar5, avatar6];
-  const imageSrc =
-    userData.profile_img >= 1 && userData.profile_img <= 6
-      ? profileImages[userData.profile_img - 1]
-      : avatar1; // Fallback to profile1 if the number is out of bounds
+  const imageSrc = getProfileImage(userData.profile_img);
 
   const [name, setName] = useState(userData.user_name);
   const [email, setEmail] = useState(userData.user_email);
@@ -281,9 +272,8 @@ function UserProfile({ userData, toggleParentUseEffect }: UserProfileProps) {
                 <div className="iconsDisplay">
                   {profileImages.map((icons, index) => {
                     return (
-                      <div className="iconGrid">
+                      <div key={index} className="iconGrid">
                         <img
-                          key={index}
                           src={icons}
                           alt=""
                           className={

@@ -1,21 +1,49 @@
-import { useEffect, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import { Expense } from "../../../interfaces/Expense";
 import "./TransactionHistory.css";
 import filter from "/images/filter.svg";
-import moreIcon from "/images/more-dots.svg";
 import { downloadCSV } from "../../utils/csvUtils";
 import csvExport from "/images/csv-export.svg";
 import PopupWarning from "../../PopupWarning/PopupWarning";
 import PopupConfirmation from "../../PopupConfirmation/PopupConfirmation";
 // Import the dummy data
 import { dummyUsers, dummyExpenses } from "../../dummyDatas";
+import TransactionCard from "./TransactionCard";
+
+const groupTransactionsByDate = (transactions: Expense[]) =>
+  transactions.reduce(
+    (acc, expense) => {
+      (acc[expense.date] ??= []).push(expense);
+      return acc;
+    },
+    {} as Record<string, Expense[]>
+  );
+
+// Expenses that match the search, and the date range if both dates are set
+const filterExpenses = (
+  userExpenses: Expense[],
+  searchQuery: string,
+  fromDate: string | null,
+  toDate: string | null
+) => {
+  const from = fromDate && toDate ? new Date(fromDate) : null;
+  const to = fromDate && toDate ? new Date(toDate) : null;
+  return userExpenses.filter((expense) => {
+    const matchesSearchQuery =
+      expense.title.toLowerCase().includes(searchQuery) ||
+      expense.category.toLowerCase().includes(searchQuery);
+    if (!matchesSearchQuery || !from || !to) return matchesSearchQuery;
+
+    const expenseDate = new Date(expense.date);
+    return expenseDate >= from && expenseDate <= to;
+  });
+};
 
 interface HistoryDetailsProps {
   userExpenses: Expense[];
   onNewTransaction: (arg: string) => void;
   onEditTransaction: (transaction: Expense) => void;
   userData: any;
-  initialSearchQuery: string;
   selectedCategory: string | null; // Add this prop
 }
 
@@ -25,7 +53,6 @@ function TransactionHistory({
   onEditTransaction,
   selectedCategory,
   userData,
-  initialSearchQuery = "", // New prop with default empty string
 }: HistoryDetailsProps) {
   // State to manage filter overlay
   const [dateFilter, setDateFilter] = useState(false);
@@ -33,7 +60,25 @@ function TransactionHistory({
   // State management
   const [fromDate, setFromDate] = useState<string | null>(null);
   const [toDate, setToDate] = useState<string | null>(null);
-  const [expenses, setExpenses] = useState<Expense[]>(userExpenses);
+  // Starts with the category that was clicked on the dashboard, if any
+  const [searchQuery, setSearchQuery] = useState(
+    selectedCategory?.toLowerCase() ?? ""
+  );
+  const matchingExpenses = useMemo(
+    () => filterExpenses(userExpenses, searchQuery, fromDate, toDate),
+    [userExpenses, searchQuery, fromDate, toDate]
+  );
+  // Deleting and applying dates replace the list until the filters or the data change
+  const [replacement, setReplacement] = useState<{
+    replaces: Expense[];
+    list: Expense[];
+  } | null>(null);
+  const expenses =
+    replacement?.replaces === matchingExpenses
+      ? replacement.list
+      : matchingExpenses;
+  const setExpenses = (list: Expense[]) =>
+    setReplacement({ replaces: matchingExpenses, list });
   const [visibleDropdownIndex, setVisibleDropdownIndex] = useState<
     number | null
   >(null);
@@ -41,13 +86,7 @@ function TransactionHistory({
   // Filter expenses by date
   function toggleDateFilter(applyFilter = false) {
     if (applyFilter && fromDate && toDate) {
-      const filteredExpenses = userExpenses.filter((expense) => {
-        const expenseDate = new Date(expense.date);
-        return (
-          expenseDate >= new Date(fromDate) && expenseDate <= new Date(toDate)
-        );
-      });
-      setExpenses(filteredExpenses);
+      setExpenses(filterExpenses(userExpenses, "", fromDate, toDate));
     } else {
       setFromDate(null);
       setToDate(null);
@@ -106,135 +145,45 @@ function TransactionHistory({
   };
 
   // Dropdown Logic
-  const handleMouseEnter = (index: number) => {
+  const handleMouseEnter = useCallback((index: number) => {
     if (window.innerWidth > 768) {
       setVisibleDropdownIndex(index);
     }
-  };
-  const handleMouseLeave = () => {
+  }, []);
+  const handleMouseLeave = useCallback(() => {
     if (window.innerWidth > 768) {
       setVisibleDropdownIndex(null);
     }
-  };
-  const handleClick = (index: number) => {
+  }, []);
+  const handleClick = useCallback((index: number) => {
     if (window.innerWidth <= 768) {
-      setVisibleDropdownIndex(visibleDropdownIndex === index ? null : index);
+      setVisibleDropdownIndex((visible) => (visible === index ? null : index));
     }
-  };
+  }, []);
 
   // Search Logic
-  const [searchQuery, setSearchQuery] = useState(initialSearchQuery);
   const handleSearchChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     setSearchQuery(event.target.value.toLowerCase());
   };
-  const filteredTransactions = expenses.filter(
-    (expense) =>
-      expense.title.toLowerCase().includes(searchQuery) ||
-      expense.category.toLowerCase().includes(searchQuery) ||
-      expense.amount.toString().toLocaleLowerCase().includes(searchQuery)
-  );
-
   // Sort transactions by date in descending order
-  const sortedTransactions = filteredTransactions.sort(
-    (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
+  const sortedTransactions = useMemo(
+    () =>
+      expenses
+        .filter(
+          (expense) =>
+            expense.title.toLowerCase().includes(searchQuery) ||
+            expense.category.toLowerCase().includes(searchQuery) ||
+            expense.amount.toString().toLocaleLowerCase().includes(searchQuery)
+        )
+        .sort(
+          (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
+        ),
+    [expenses, searchQuery]
   );
-
-  // Helper function to convert string to sentence case
-  const toSentenceCase = (str: string) => {
-    if (!str) return "";
-    return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
-  };
-
-  const categoryEmojis: { [key: string]: string } = {
-    Entertainment: "🍿",
-    Fuel: "⛽",
-    Groceries: "🛒",
-    Subscriptions: "💳",
-    Fruits: "🍍",
-    Vegetables: "🥕",
-    Medicines: "💊",
-    Medicals: "💊",
-    Rent: "🏠",
-    Utilities: "💡",
-    Transportation: "🚌",
-    Dining: "🍽️",
-    Shopping: "🛍️",
-    Education: "📚",
-    Travel: "✈️",
-    Health: "🏥",
-    Savings: "💰",
-    Insurance: "📄",
-    Gifts: "🎁",
-    Charity: "❤️",
-    Pets: "🐾",
-    "Personal care": "💅",
-    Clothing: "👔",
-    Electronics: "📱",
-    "Home Maintenance": "🔧",
-    Fitness: "🏋️",
-    Snacks: "🍫",
-    Coffee: "☕",
-    Hobbies: "🎨",
-    Investments: "📈",
-    Loans: "💸",
-    Taxes: "🧾",
-    Internet: "🌐",
-    Cleaning: "🧹",
-    "Work Expenses": "💼",
-    Childcare: "🍼",
-    "Vehicle Maintenance": "🚗",
-    Gardening: "🌱",
-    Cosmetics: "💄",
-    Furniture: "🛋️",
-  };
-
-  // Group transactions by date
-  const groupTransactionsByDate = (transactions: Expense[]) => {
-    return transactions.reduce((acc, expense) => {
-      const date = expense.date;
-      if (!acc[date]) {
-        acc[date] = [];
-      }
-      acc[date].push(expense);
-      return acc;
-    }, {} as Record<string, Expense[]>);
-  };
-  const groupedTransactions = groupTransactionsByDate(sortedTransactions);
-
-  useEffect(() => {
-    if (selectedCategory) {
-      setSearchQuery(selectedCategory.toLowerCase());
-    }
-  }, [selectedCategory]);
-
-  useEffect(() => {
-    // Scroll to the top of the page when the component mounts
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  });
-  useEffect(() => {
-    console.log("Filtering with:", {
-      searchQuery,
-      fromDate,
-      toDate,
-      userExpenses,
-    });
-    const filteredExpenses = userExpenses.filter((expense) => {
-      const matchesSearchQuery =
-        expense.title.toLowerCase().includes(searchQuery) ||
-        expense.category.toLowerCase().includes(searchQuery);
-
-      if (fromDate && toDate) {
-        const expenseDate = new Date(expense.date);
-        const matchesDateFilter =
-          expenseDate >= new Date(fromDate) && expenseDate <= new Date(toDate);
-        return matchesSearchQuery && matchesDateFilter;
-      }
-
-      return matchesSearchQuery;
-    });
-    console.log("Filtered Expenses:", filteredExpenses);
-    setExpenses(filteredExpenses);
-  }, [searchQuery, fromDate, toDate, userExpenses]);
+  const groupedTransactions = useMemo(
+    () => groupTransactionsByDate(sortedTransactions),
+    [sortedTransactions]
+  );
 
   // Trigger CSV download
   const handleDownloadCSV = () => {
@@ -262,10 +211,13 @@ function TransactionHistory({
   const [confirmationTransactionNo, setConfirmationTransactionNo] = useState<
     string | null
   >(null);
-  const handleConfirmShowConfirmationPopup = (transaction_no: string) => {
-    setConfirmationTransactionNo(transaction_no);
-    setShowConfirmationPopup(true);
-  };
+  const handleConfirmShowConfirmationPopup = useCallback(
+    (transaction_no: string) => {
+      setConfirmationTransactionNo(transaction_no);
+      setShowConfirmationPopup(true);
+    },
+    []
+  );
 
   const handleConfirmation = (confirmation: boolean) => {
     if (confirmation && confirmationTransactionNo) {
@@ -274,6 +226,11 @@ function TransactionHistory({
     setShowConfirmationPopup(false);
     setConfirmationTransactionNo(null);
   };
+
+  useEffect(() => {
+    // Scroll to the top when the component mounts and when a popup opens or closes
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, [isPopVisible, showConfirmationPopup, dateFilter]);
 
   return (
     <>
@@ -402,69 +359,17 @@ function TransactionHistory({
                   })}
                 </span>
                 {groupedTransactions[dates].map((transaction, index) => (
-                  <div key={index} className="transactionCard">
-                    <div
-                      className={
-                        transaction.transaction_type === "debit"
-                          ? "red-emoji categoryEmoji"
-                          : "green-emoji categoryEmoji"
-                      }
-                    >
-                      {categoryEmojis[transaction.category] || "📝"}
-                    </div>
-                    <div className="categoryInfo">
-                      <span className="poppins-bold">
-                        {toSentenceCase(transaction.title)} (
-                        {toSentenceCase(transaction.category)})
-                      </span>
-                      <br />
-                      <label
-                        className={
-                          transaction.transaction_type === "debit"
-                            ? "moneyDebit inter-semibold"
-                            : " moneyCredit inter-semibold"
-                        }
-                      >
-                        ₹ {transaction.amount.toLocaleString()}
-                      </label>
-                    </div>
-                    <div
-                      className="moreIconContainer"
-                      onMouseEnter={() => handleMouseEnter(index)}
-                      onMouseLeave={handleMouseLeave}
-                      onClick={() => handleClick(index)}
-                    >
-                      <img
-                        className="moreIcon"
-                        src={moreIcon}
-                        alt="more options"
-                      />
-                      {visibleDropdownIndex === index && (
-                        <div className="historyDropdown">
-                          <p
-                            onClick={() =>
-                              handleConfirmShowConfirmationPopup(
-                                transaction.transaction_no
-                              )
-                            }
-                          >
-                            Delete
-                          </p>
-
-                          <p
-                            onClick={() => {
-                              onEditTransaction(transaction); // Pass transaction to onEditTransaction
-                            }}
-                          >
-                            Edit
-                          </p>
-                        </div>
-                      )}
-                    </div>
-
-                    <br />
-                    <br />
-                  </div>
+                  <TransactionCard
+                    key={index}
+                    transaction={transaction}
+                    index={index}
+                    isMenuOpen={visibleDropdownIndex === index}
+                    onMouseEnter={handleMouseEnter}
+                    onMouseLeave={handleMouseLeave}
+                    onMenuClick={handleClick}
+                    onDelete={handleConfirmShowConfirmationPopup}
+                    onEdit={onEditTransaction}
+                  />
                 ))}
                 <br />
               </div>
@@ -476,4 +381,6 @@ function TransactionHistory({
   );
 }
 
-export default TransactionHistory;
+const MemoizedTransactionHistory = memo(TransactionHistory);
+
+export default MemoizedTransactionHistory;

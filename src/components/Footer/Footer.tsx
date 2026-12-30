@@ -1,3 +1,4 @@
+import { memo } from "react";
 import "./Footer.css";
 function Footer() {
   return (
@@ -68,4 +69,6 @@ function Footer() {
     </>
   );
 }
-export default Footer;
+const MemoizedFooter = memo(Footer);
+
+export default MemoizedFooter;

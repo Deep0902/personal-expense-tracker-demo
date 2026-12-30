@@ -1,6 +1,5 @@
 import axios from "axios";
 import { useEffect, useState } from "react";
-import "../styles/table.css";
 import { useNavigate } from "react-router-dom";
 import { Expense } from "../interfaces/Expense";
 import { Admin } from "../interfaces/Admin";

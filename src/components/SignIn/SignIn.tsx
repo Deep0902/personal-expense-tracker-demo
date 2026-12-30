@@ -30,18 +30,14 @@ function SignIn() {
   const [credentials, setCredentials] = useState<{
     user_email: string;
     user_pass: string;
-  }>({
-    user_email: "",
-    user_pass: "",
-  });
-
-  useEffect(() => {
+  }>(() => {
+    // Start with the remembered credentials, if there are any
     const storedEmail = localStorage.getItem("user_email");
     const storedPass = localStorage.getItem("user_pass");
-    if (storedEmail && storedPass) {
-      setCredentials({ user_email: storedEmail, user_pass: storedPass });
-    }
-  }, []);
+    return storedEmail && storedPass
+      ? { user_email: storedEmail, user_pass: storedPass }
+      : { user_email: "", user_pass: "" };
+  });
 
   const handleChangeSignIn = (e: React.ChangeEvent<HTMLInputElement>) => {
     setCredentials({
@@ -72,12 +68,7 @@ function SignIn() {
         localStorage.removeItem("user_pass");
       }
       // Navigate to the User Dashboard
-      navigate("/personal-expense-tracker-demo/UserDashboard", {
-        state: {
-          user_email: isUserValid.user_email,
-          user_pass: credentials.user_pass,
-        },
-      });
+      navigate("/personal-expense-tracker-demo/UserDashboard");
     } else {
       // If the credentials are invalid, show an error message
       setIsAlertSuccess(false);
@@ -98,7 +89,6 @@ function SignIn() {
   useEffect(() => {
     // Scroll to the top of the page when the component mounts
     window.scrollTo({ top: 0, behavior: "smooth" });
-    setToggleScrollTop(!toggleScrollTop);
   }, [toggleScrollTop]);
 
   return (

@@ -1,21 +1,15 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import "./AdminDashboard.css";
 import "../SignIn/SignIn.css";
 import logo from "/images/logo.svg";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { Users } from "../../interfaces/Users";
 import Footer from "../Footer/Footer";
-import moreIcon from "/images/more-dots.svg";
 import moreIconNav from "/images/more.svg";
-import avatar1 from "/images/avatars/avatar-male-1.svg";
-import avatar2 from "/images/avatars/avatar-male-2.svg";
-import avatar3 from "/images/avatars/avatar-male-3.svg";
-import avatar4 from "/images/avatars/avatar-girl-1.svg";
-import avatar5 from "/images/avatars/avatar-girl-2.svg";
-import avatar6 from "/images/avatars/avatar-girl-3.svg";
 import PopupWarning from "../PopupWarning/PopupWarning";
 import PopupConfirmation from "../PopupConfirmation/PopupConfirmation";
 import ScrollTop from "../ScrollTop/ScrollTop";
+import UserCard from "./UserCard";
 import { dummyAdmins, dummyUsers } from "../dummyDatas"; // Import dummy data
 
 function AdminDashboard() {
@@ -27,10 +21,7 @@ function AdminDashboard() {
   const [visibleDropdownIndex, setVisibleDropdownIndex] = useState<
     number | null
   >(null);
-  const profileImages = [avatar1, avatar2, avatar3, avatar4, avatar5, avatar6];
   const navigate = useNavigate();
-  const location = useLocation();
-  const { admin_id, admin_pass } = location.state || {};
   const [currentUser, setCurrentUser] = useState<Users | null>(null);
   const [editedUserName, setEditedUserName] = useState("");
   const [editedUserEmail, setEditedUserEmail] = useState("");
@@ -61,8 +52,7 @@ function AdminDashboard() {
       setUsers(sortedUsers);
       setFilteredUsers(sortedUsers); // Initialize filteredUsers with sorted data
     }
-    window.history.replaceState(null, "", window.location.pathname);
-  }, [admin_id, admin_pass, navigate]);
+  }, [navigate]);
 
   const handleLogout = () => {
     sessionStorage.removeItem("admin_id");
@@ -88,23 +78,31 @@ function AdminDashboard() {
     setFilteredUsers(filtered);
   };
 
-  const handleMouseEnter = (index: number) => {
+  // Logic for Alert
+  const [isAlertSuccess, setIsAlertSuccess] = useState(false);
+  const [isPopVisible, setIsPopVisible] = useState(false);
+  const toggleAlertPopup = useCallback(() => {
+    setIsPopVisible(!isPopVisible);
+  }, [isPopVisible]);
+  const [alertMessage, setAlertMessage] = useState("");
+
+  const handleMouseEnter = useCallback((index: number) => {
     if (window.innerWidth > 768) {
       setVisibleDropdownIndex(index);
     }
-  };
+  }, []);
 
-  const handleMouseLeave = () => {
+  const handleMouseLeave = useCallback(() => {
     if (window.innerWidth > 768) {
       setVisibleDropdownIndex(null);
     }
-  };
+  }, []);
 
-  const handleClick = (index: number) => {
+  const handleClick = useCallback((index: number) => {
     if (window.innerWidth <= 768) {
-      setVisibleDropdownIndex(visibleDropdownIndex === index ? null : index);
+      setVisibleDropdownIndex((visible) => (visible === index ? null : index));
     }
-  };
+  }, []);
 
   const handleDelete = (userId: number) => {
     // Update the static dummyUsers array
@@ -122,12 +120,12 @@ function AdminDashboard() {
     toggleAlertPopup();
   };
 
-  const handleEdit = (user: Users) => {
+  const handleEdit = useCallback((user: Users) => {
     setCurrentUser(user);
     setEditedUserName(user.user_name);
     setEditedUserEmail(user.user_email);
     setOverlay(true);
-  };
+  }, []);
 
   const handleUpdate = () => {
     if (editedUserName === "" || editedUserEmail === "") {
@@ -163,52 +161,48 @@ function AdminDashboard() {
     setCurrentUser(null);
   };
 
-  const handleToggleBlock = (userId: number, isBlocked: boolean) => {
-    // Update the users in state
-    const updatedUsers = users.map((user) =>
-      user.user_id === userId
-        ? {
-            ...user,
-            is_user_blocked: !isBlocked,
-          }
-        : user
-    );
+  const handleToggleBlock = useCallback(
+    (userId: number, isBlocked: boolean) => {
+      // Update the users in state
+      const updatedUsers = users.map((user) =>
+        user.user_id === userId
+          ? {
+              ...user,
+              is_user_blocked: !isBlocked,
+            }
+          : user
+      );
 
-    // Update the state with the new user list
-    setUsers(updatedUsers);
-    setFilteredUsers(updatedUsers);
+      // Update the state with the new user list
+      setUsers(updatedUsers);
+      setFilteredUsers(updatedUsers);
 
-    // Update the dummyUsers array directly
-    dummyUsers.splice(0, dummyUsers.length, ...updatedUsers);
+      // Update the dummyUsers array directly
+      dummyUsers.splice(0, dummyUsers.length, ...updatedUsers);
 
-    // Display an alert depending on the new block status
-    if (!isBlocked) {
+      // Display an alert depending on the new block status
       setIsAlertSuccess(true);
-      setAlertMessage("User has been blocked successfully!");
-    } else {
-      setIsAlertSuccess(true);
-      setAlertMessage("User has been unblocked successfully!");
-    }
-    toggleAlertPopup();
-  };
-
-  // Logic for Alert
-  const [isAlertSuccess, setIsAlertSuccess] = useState(false);
-  const [isPopVisible, setIsPopVisible] = useState(false);
-  const toggleAlertPopup = () => {
-    setIsPopVisible(!isPopVisible);
-  };
-  const [alertMessage, setAlertMessage] = useState("");
+      setAlertMessage(
+        isBlocked
+          ? "User has been unblocked successfully!"
+          : "User has been blocked successfully!"
+      );
+      toggleAlertPopup();
+    },
+    [users, toggleAlertPopup]
+  );
 
   // Logic for confirmation Alert
   const [showConfirmationPopup, setShowConfirmationPopup] = useState(false);
   const [confirmationUserId, setConfirmationUserId] = useState<number | null>(
     null
   );
-  const handleConfirmShowConfirmationPopup = (userId: number) => {
-    setConfirmationUserId(userId);
+  const [deletingUserName, setDeletingUserName] = useState("");
+  const handleDeleteClick = useCallback((user: Users) => {
+    setDeletingUserName(user.user_name);
+    setConfirmationUserId(user.user_id);
     setShowConfirmationPopup(true);
-  };
+  }, []);
   const handleConfirmation = (confirmation: boolean) => {
     if (confirmation) {
       if (confirmationUserId !== null) {
@@ -218,7 +212,6 @@ function AdminDashboard() {
     setShowConfirmationPopup(false);
     setConfirmationUserId(null);
   };
-  const [deletingUserName, setDeletingUserName] = useState("");
   const [toggleUseEffect, setToggleUseEffect] = useState(false);
   useEffect(() => {
     // Scroll to the top of the page when the component mounts
@@ -342,59 +335,18 @@ function AdminDashboard() {
           </p>
         ) : (
           filteredUsers.map((user, index) => (
-            <div
+            <UserCard
               key={index}
-              className={
-                user.is_user_blocked === false ? "userCard" : "userCardBlocked"
-              }
-            >
-              <div className="userImage">
-                <img
-                  className="profileImage"
-                  src={profileImages[user.profile_img - 1]}
-                  alt=""
-                />
-              </div>
-              <div className="userDetails2">
-                <span className="poppins-bold">{user.user_name}</span>
-                <label className="poppins-regular">{user.user_email}</label>
-              </div>
-              <div
-                className="more"
-                onMouseEnter={() => handleMouseEnter(index)}
-                onMouseLeave={handleMouseLeave}
-                onClick={() => handleClick(index)}
-              >
-                <img src={moreIcon} alt="" />
-                {visibleDropdownIndex === index && (
-                  <div className="moreDropdown">
-                    <p
-                      onClick={() => {
-                        handleEdit(user);
-                        toggleOverlay();
-                      }}
-                    >
-                      Edit
-                    </p>
-                    <p
-                      onClick={() => {
-                        setDeletingUserName(user.user_name);
-                        handleConfirmShowConfirmationPopup(user.user_id);
-                      }}
-                    >
-                      Delete
-                    </p>
-                    <p
-                      onClick={() =>
-                        handleToggleBlock(user.user_id, user.is_user_blocked)
-                      }
-                    >
-                      {user.is_user_blocked ? "Unblock" : "Block"}
-                    </p>
-                  </div>
-                )}
-              </div>
-            </div>
+              user={user}
+              index={index}
+              isMenuOpen={visibleDropdownIndex === index}
+              onMouseEnter={handleMouseEnter}
+              onMouseLeave={handleMouseLeave}
+              onMenuClick={handleClick}
+              onEdit={handleEdit}
+              onDelete={handleDeleteClick}
+              onToggleBlock={handleToggleBlock}
+            />
           ))
         )}
       </div>

@@ -1,9 +1,9 @@
 import { useNavigate } from "react-router-dom";
 import "../LandingPage/LandingPage.css";
-import money from "/images/landing-page-money.png";
-import devices from "/images/devices.png";
-import exportExcel from "/images/export-icon.png";
-import sofaChill from "/images/sofa-chill.png";
+import money from "/images/landing-page-money.webp";
+import devices from "/images/devices.webp";
+import exportExcel from "/images/export-icon.webp";
+import sofaChill from "/images/sofa-chill.webp";
 import TopNavbarSignedOut from "../TopNavbarSignedOut/TopNavbarSignedOut";
 import Footer from "../Footer/Footer";
 import ScrollTop from "../ScrollTop/ScrollTop";

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { memo, useState, useEffect } from "react";
 import "./ScrollTop.css";
 import scrollTopImg from "/images/scroll-top-1.svg";
 
@@ -7,14 +7,10 @@ function ScrollTop() {
 
   useEffect(() => {
     const handleScroll = () => {
-      if (window.scrollY > 100) {
-        setIsVisible(true);
-      } else {
-        setIsVisible(false);
-      }
+      setIsVisible(window.scrollY > 100);
     };
 
-    window.addEventListener("scroll", handleScroll);
+    window.addEventListener("scroll", handleScroll, { passive: true });
 
     return () => {
       window.removeEventListener("scroll", handleScroll);
@@ -35,4 +31,6 @@ function ScrollTop() {
   );
 }
 
-export default ScrollTop;
+const MemoizedScrollTop = memo(ScrollTop);
+
+export default MemoizedScrollTop;
